@@ -3,6 +3,7 @@ const toggleBtn = document.getElementById('toggleCollapseBtn');
 
 // Load completed tasks from localStorage
 let completedTasks = JSON.parse(localStorage.getItem('completedTasks')) || [];
+const categories = JSON.parse(localStorage.getItem('categories')) || [];
 
 function render() {
   container.innerHTML = '';
@@ -83,12 +84,15 @@ collapsibleDiv.className = 'collapsible-section';
       const details = document.createElement('span');
       details.className = 'flex-grow-1 d-flex flex-column';
       details.appendChild(taskText);
-      appendScheduleDetails(details, task);
+      appendScheduleDetails(details, getTaskWithSchedule(task));
 
       const timestamp = document.createElement('span');
       timestamp.className = 'completed-task-time';
       const dateObj = new Date(task.completedAt);
       timestamp.textContent = dateObj.toLocaleString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
         hour12: getTimeFormat()
@@ -119,12 +123,32 @@ collapsibleDiv.className = 'collapsible-section';
   }
 }
 
-function appendScheduleDetails(container, task) {
-  if (!task.resetMode) return;
+function getTaskWithSchedule(completedTask) {
+  if (completedTask.resetMode) return completedTask;
 
+  const category = categories.find(item => item.name === completedTask.category);
+  const savedTask = category?.tasks?.find(item => item.text === completedTask.task);
+  if (!savedTask) return completedTask;
+
+  return {
+    ...completedTask,
+    resetMode: savedTask.resetMode,
+    resetValue: savedTask.resetValue,
+    resetDays: savedTask.resetDays,
+    oneTime: savedTask.oneTime
+  };
+}
+
+function appendScheduleDetails(container, task) {
   const schedule = document.createElement('small');
   schedule.className = 'completed-task-schedule';
   const legacyOneTimePrefix = task.oneTime && task.resetMode !== 'one-time' ? 'One-time · ' : '';
+
+  if (!task.resetMode) {
+    schedule.textContent = 'Schedule: Not recorded';
+    container.appendChild(schedule);
+    return;
+  }
 
   if (task.resetMode === 'days') {
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -135,7 +159,7 @@ function appendScheduleDetails(container, task) {
     const completedDay = Number.isNaN(completedDate.getTime()) ? null : completedDate.getDay();
     const includesCompletedDay = days.includes(completedDay);
 
-    schedule.appendChild(document.createTextNode(`${legacyOneTimePrefix}Specific days: `));
+    schedule.appendChild(document.createTextNode(`Schedule: ${legacyOneTimePrefix}Specific days: `));
     days.forEach((day, index) => {
       if (index > 0) schedule.appendChild(document.createTextNode(', '));
       if (day === completedDay) {
@@ -154,15 +178,15 @@ function appendScheduleDetails(container, task) {
       schedule.appendChild(completedDayLabel);
     }
   } else if (task.resetMode === 'interval') {
-    schedule.textContent = `${legacyOneTimePrefix}Interval: ${formatInterval(task.resetValue)}`;
+    schedule.textContent = `Schedule: ${legacyOneTimePrefix}Interval: ${formatInterval(task.resetValue)}`;
   } else if (task.resetMode === 'time') {
-    schedule.textContent = `${legacyOneTimePrefix}Time of Day: ${task.resetValue || 'Not set'}`;
+    schedule.textContent = `Schedule: ${legacyOneTimePrefix}Time of Day: ${task.resetValue || 'Not set'}`;
   } else if (task.resetMode === 'daily') {
-    schedule.textContent = 'Daily';
+    schedule.textContent = 'Schedule: Daily';
   } else if (task.resetMode === 'one-time') {
-    schedule.textContent = 'One-time';
+    schedule.textContent = 'Schedule: One-time';
   } else {
-    return;
+    schedule.textContent = 'Schedule: Not recorded';
   }
 
   container.appendChild(schedule);
