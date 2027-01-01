@@ -142,10 +142,15 @@ function getTaskWithSchedule(completedTask) {
 function appendScheduleDetails(container, task) {
   const schedule = document.createElement('small');
   schedule.className = 'completed-task-schedule';
-  const legacyOneTimePrefix = task.oneTime && task.resetMode !== 'one-time' ? 'One-time · ' : '';
+
+  if (task.oneTime || task.resetMode === 'one-time') {
+    schedule.textContent = 'One-time';
+    container.appendChild(schedule);
+    return;
+  }
 
   if (!task.resetMode) {
-    schedule.textContent = 'Schedule: Not recorded';
+    schedule.textContent = 'Not recorded';
     container.appendChild(schedule);
     return;
   }
@@ -159,7 +164,7 @@ function appendScheduleDetails(container, task) {
     const completedDay = Number.isNaN(completedDate.getTime()) ? null : completedDate.getDay();
     const includesCompletedDay = days.includes(completedDay);
 
-    schedule.appendChild(document.createTextNode(`Schedule: ${legacyOneTimePrefix}Specific days: `));
+    schedule.appendChild(document.createTextNode('Specific days: '));
     days.forEach((day, index) => {
       if (index > 0) schedule.appendChild(document.createTextNode(', '));
       if (day === completedDay) {
@@ -178,15 +183,13 @@ function appendScheduleDetails(container, task) {
       schedule.appendChild(completedDayLabel);
     }
   } else if (task.resetMode === 'interval') {
-    schedule.textContent = `Schedule: ${legacyOneTimePrefix}Interval: ${formatInterval(task.resetValue)}`;
+    schedule.textContent = `Interval: ${formatInterval(task.resetValue)}`;
   } else if (task.resetMode === 'time') {
-    schedule.textContent = `Schedule: ${legacyOneTimePrefix}Time of Day: ${task.resetValue || 'Not set'}`;
+    schedule.textContent = `Time of Day: ${task.resetValue || 'Not set'}`;
   } else if (task.resetMode === 'daily') {
-    schedule.textContent = 'Schedule: Daily';
-  } else if (task.resetMode === 'one-time') {
-    schedule.textContent = 'Schedule: One-time';
+    schedule.textContent = 'Daily';
   } else {
-    schedule.textContent = 'Schedule: Not recorded';
+    schedule.textContent = 'Not recorded';
   }
 
   container.appendChild(schedule);
