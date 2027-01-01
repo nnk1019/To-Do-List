@@ -131,6 +131,20 @@ function renderCategories() {
             <label class="form-label mb-0" for="reset-${category.id}-selected-time">Time (optional)</label>
             <input type="time" class="form-control task-reset-selected-time" id="reset-${category.id}-selected-time" style="max-width: 140px;">
           </div>
+          <div class="task-reset-week-interval-row align-items-center gap-2 mb-2" style="display: none;">
+            <label class="form-label mb-0" for="reset-${category.id}-week-interval">Repeat every</label>
+            <select class="form-select task-reset-week-interval" id="reset-${category.id}-week-interval" style="max-width: 140px;">
+              <option value="1">1 week</option>
+              <option value="2">2 weeks</option>
+              <option value="3">3 weeks</option>
+              <option value="4">4 weeks</option>
+            </select>
+          </div>
+          <div class="task-reset-start-date-row align-items-center gap-2 mb-2" style="display: none;">
+            <label class="form-label mb-0" for="reset-${category.id}-start-date">First scheduled day</label>
+            <input type="date" class="form-control task-reset-start-date" id="reset-${category.id}-start-date" style="max-width: 180px;">
+            <div class="task-reset-description w-100">Choose a date that matches one of the selected days.</div>
+          </div>
           <div class="task-reset-description"></div>
         </div>
         <div class="input-group mb-2">
@@ -176,6 +190,10 @@ function renderCategories() {
     const resetDays = categorySection.querySelector('.task-reset-days');
     const selectedTimeRow = categorySection.querySelector('.task-reset-selected-time-row');
     const selectedTimeInput = categorySection.querySelector('.task-reset-selected-time');
+    const weekIntervalRow = categorySection.querySelector('.task-reset-week-interval-row');
+    const weekIntervalInput = categorySection.querySelector('.task-reset-week-interval');
+    const startDateRow = categorySection.querySelector('.task-reset-start-date-row');
+    const startDateInput = categorySection.querySelector('.task-reset-start-date');
     const resetDescription = categorySection.querySelector('.task-reset-description');
     const list = categorySection.querySelector('.task-list');
     const deleteCategoryBtn = categorySection.querySelector('.delete-category-btn');
@@ -190,18 +208,23 @@ function renderCategories() {
       intervalRow.style.display = mode === 'interval' ? 'flex' : 'none';
       timeRow.style.display = mode === 'time' ? 'flex' : 'none';
       resetDays.style.display = mode === 'days' ? 'flex' : 'none';
+      weekIntervalRow.style.display = mode === 'days' ? 'flex' : 'none';
+      startDateRow.style.display = mode === 'days' && Number(weekIntervalInput.value) > 1 ? 'flex' : 'none';
       selectedTimeRow.style.display = mode === 'days' || mode === 'one-time' ? 'flex' : 'none';
       const descriptions = {
         interval: 'Resets after the selected interval.',
         time: 'Resets every day at the selected time; leave blank for midnight.',
         daily: 'Resets every day at midnight.',
         flexible: 'Resets at midnight without showing a schedule label.',
-        days: 'Leave the time blank to reset at midnight on the selected days.',
+        days: Number(weekIntervalInput.value) > 1
+          ? 'Choose the first scheduled day to anchor the repeat cycle. Leave the time blank for midnight.'
+          : 'Leave the time blank to reset at midnight on the selected days.',
         'one-time': 'Removed at the selected time after you complete it; leave blank for midnight.'
       };
       resetDescription.textContent = descriptions[mode];
     };
     resetModes.forEach(modeInput => modeInput.addEventListener('change', updateResetMode));
+    weekIntervalInput.addEventListener('change', updateResetMode);
 
     // Initialize reset mode visibility to match the default selection
     updateResetMode();
@@ -237,6 +260,8 @@ function renderCategories() {
       const mode = getSelectedResetMode();
       let resetValue = null;
       let selectedResetDays = [];
+      const resetWeekInterval = mode === 'days' ? Number(weekIntervalInput.value) : null;
+      const resetStartDate = mode === 'days' && resetWeekInterval > 1 ? startDateInput.value : null;
       const selectedTime = mode === 'days' || mode === 'one-time'
         ? selectedTimeInput.value || null
         : null;
@@ -271,6 +296,18 @@ function renderCategories() {
         return;
       }
 
+      if (mode === 'days' && resetWeekInterval > 1) {
+        const startDate = parseLocalDate(resetStartDate);
+        if (!startDate) {
+          alert('Please choose the first scheduled day!');
+          return;
+        }
+        if (!selectedResetDays.includes(startDate.getDay())) {
+          alert('The first scheduled day must match one of the selected days!');
+          return;
+        }
+      }
+
       // Prevent duplicate tasks in the same category
       if (category.tasks.some(t => t.text.toLowerCase() === taskText.toLowerCase())) {
         alert('Task already exists in this category!');
@@ -287,6 +324,8 @@ function renderCategories() {
         resetValue: resetValue,
         resetDays: selectedResetDays,
         resetTime: mode === 'days' ? selectedTime : null,
+        resetWeekInterval: resetWeekInterval,
+        resetStartDate: resetStartDate,
         oneTime: mode === 'one-time'
       };
       const catIndex = categories.findIndex(c => c.id === category.id);
@@ -341,6 +380,8 @@ function renderCategories() {
             resetValue: task.resetValue,
             resetDays: Array.isArray(task.resetDays) ? [...task.resetDays] : [],
             resetTime: task.resetTime || null,
+            resetWeekInterval: task.resetWeekInterval || 1,
+            resetStartDate: task.resetStartDate || null,
             oneTime: Boolean(task.oneTime)
           });
           localStorage.setItem('completedTasks', JSON.stringify(completedTasks));
@@ -403,9 +444,28 @@ function formatResetTime(ms) {
   return `[${ms}ms]`;
 }
 
-function formatResetDays(days) {
+function formatResetDays(days, weekInterval = 1) {
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  return `Every ${days.map(day => dayNames[day]).join(', ')}`;
+  const frequency = weekInterval > 1 ? `Every ${weekInterval} weeks · ` : 'Every ';
+  return `${frequency}${days.map(day => dayNames[day]).join(', ')}`;
+}
+
+function parseLocalDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setFullYear(year, month, day);
+  date.setHours(0, 0, 0, 0);
+  if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return null;
+  return date;
+}
+
+function localDateNumber(date) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
 }
 
 function formatTimeOfDay(value) {
@@ -428,7 +488,7 @@ function formatTaskSchedule(task) {
   if (task.resetMode === 'interval') return formatResetTime(task.resetValue);
   if (task.resetMode === 'time' && task.resetValue) return `@${formatTimeOfDay(task.resetValue)}`;
   if (task.resetMode === 'days' && task.resetDays?.length) {
-    return formatResetDays(task.resetDays);
+    return formatResetDays(task.resetDays, task.resetWeekInterval || 1);
   }
   return '';
 }
@@ -513,24 +573,42 @@ function setTaskResetTimeout(catId, taskId) {
     const [resetHour, resetMinute] = (task.resetTime || '00:00').split(':').map(Number);
     if (!Number.isInteger(resetHour) || !Number.isInteger(resetMinute)) return;
 
-    const nextReset = new Date(completedAt);
-    nextReset.setHours(0, 0, 0, 0);
+    const resetWeekInterval = [1, 2, 3, 4].includes(task.resetWeekInterval)
+      ? task.resetWeekInterval
+      : 1;
+    const startDate = parseLocalDate(task.resetStartDate)
+      || new Date(completedAt.getFullYear(), completedAt.getMonth(), completedAt.getDate());
+    const firstSearchDate = localDateNumber(completedAt) > localDateNumber(startDate)
+      ? new Date(completedAt.getFullYear(), completedAt.getMonth(), completedAt.getDate())
+      : new Date(startDate);
+    const anchorWeekStart = localDateNumber(startDate) - startDate.getDay();
+    const nextReset = new Date(firstSearchDate);
     let foundNextReset = false;
-    for (let dayOffset = 0; dayOffset < 8; dayOffset++) {
-      if (resetDays.includes(nextReset.getDay())) {
-        nextReset.setHours(resetHour, resetMinute, 0, 0);
-        if (nextReset > completedAt) {
-          foundNextReset = true;
-          break;
-        }
-        nextReset.setHours(0, 0, 0, 0);
+    for (let dayOffset = 0; dayOffset < resetWeekInterval * 7 + 7; dayOffset++) {
+      const candidate = new Date(firstSearchDate);
+      candidate.setDate(candidate.getDate() + dayOffset);
+      const weekOffset = Math.floor(
+        (localDateNumber(candidate) - candidate.getDay() - anchorWeekStart) / 7
+      );
+      if (weekOffset < 0 || weekOffset % resetWeekInterval !== 0 || !resetDays.includes(candidate.getDay())) continue;
+
+      candidate.setHours(resetHour, resetMinute, 0, 0);
+      if (candidate > completedAt) {
+        nextReset.setTime(candidate.getTime());
+        foundNextReset = true;
+        break;
       }
-      nextReset.setDate(nextReset.getDate() + 1);
     }
     if (!foundNextReset) return;
 
     const completedAtValue = task.completedAt;
     const msUntil = Math.max(0, nextReset.getTime() - Date.now());
+    const maxTimeout = 2147483647;
+    if (msUntil > maxTimeout) {
+      setTimeout(() => setTaskResetTimeout(catId, taskId), maxTimeout);
+      return;
+    }
+
     setTimeout(() => {
       categories = JSON.parse(localStorage.getItem('categories')) || categories;
       const catIdx = categories.findIndex(c => c.id === catId);

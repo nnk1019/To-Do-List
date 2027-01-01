@@ -138,6 +138,8 @@ function getTaskWithSchedule(completedTask) {
     resetValue: savedTask.resetValue,
     resetDays: savedTask.resetDays,
     resetTime: savedTask.resetTime,
+    resetWeekInterval: savedTask.resetWeekInterval,
+    resetStartDate: savedTask.resetStartDate,
     oneTime: savedTask.oneTime
   };
 }
@@ -186,6 +188,14 @@ function appendScheduleDetails(container, task) {
         schedule.appendChild(document.createTextNode(dayNames[day]));
       }
     });
+
+    const weekInterval = Number(task.resetWeekInterval);
+    if (weekInterval > 1) {
+      const startDate = formatDateOnly(task.resetStartDate);
+      schedule.appendChild(document.createTextNode(
+        ` · Every ${weekInterval} weeks${startDate ? ` (starting ${startDate})` : ''}`
+      ));
+    }
 
     if (days.length > 1 && completedDay !== null && !includesCompletedDay) {
       schedule.appendChild(document.createTextNode(' · Completed '));
@@ -237,6 +247,20 @@ function formatTimeOfDay(value) {
     minute: '2-digit',
     hour12: true
   });
+}
+
+function formatDateOnly(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  if (!match) return '';
+
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setFullYear(year, month, day);
+  date.setHours(0, 0, 0, 0);
+  if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return '';
+  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 

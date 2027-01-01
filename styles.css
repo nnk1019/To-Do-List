@@ -99,6 +99,8 @@ li
 
 .task-reset-interval-row,
 .task-reset-time-row,
+.task-reset-week-interval-row,
+.task-reset-start-date-row,
 .task-reset-selected-time-row 
 {
   flex-wrap: wrap;
