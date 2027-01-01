@@ -35,6 +35,18 @@ createCategoryBtn.addEventListener('click', () => {
 
 // Render all categories and their tasks
 function renderCategories() {
+  let removedCompletedOneTimeTasks = false;
+  categories.forEach(category => {
+    const remainingTasks = category.tasks.filter(task =>
+      !task.completed || (!task.oneTime && task.resetMode !== 'one-time')
+    );
+    if (remainingTasks.length !== category.tasks.length) {
+      category.tasks = remainingTasks;
+      removedCompletedOneTimeTasks = true;
+    }
+  });
+  if (removedCompletedOneTimeTasks) saveCategories();
+
   // Clear the categories container
   categoriesContainer.innerHTML = '';
 
@@ -238,7 +250,7 @@ function renderCategories() {
       resetDays.style.display = mode === 'days' ? 'flex' : 'none';
       weekIntervalRow.style.display = mode === 'days' ? 'flex' : 'none';
       startDateRow.style.display = mode === 'days' && Number(weekIntervalInput.value) > 1 ? 'flex' : 'none';
-      selectedTimeRow.style.display = mode === 'days' || mode === 'one-time' ? 'flex' : 'none';
+      selectedTimeRow.style.display = mode === 'days' ? 'flex' : 'none';
       const descriptions = {
         interval: 'Resets after the selected interval from the time you complete it.',
         time: 'Resets every day at the selected time; leave blank for midnight.',
@@ -247,7 +259,7 @@ function renderCategories() {
         days: Number(weekIntervalInput.value) > 1
           ? `Repeats on the selected days every ${weekIntervalInput.value} weeks, starting with the chosen date. Leave the time blank for midnight.`
           : 'Repeats weekly on the selected days; leave the time blank for midnight.',
-        'one-time': 'Removed at the selected time after you complete it; leave blank for midnight.'
+        'one-time': 'Removed from the task list as soon as you mark it complete; it remains in Completed Tasks.'
       };
       resetDescription.textContent = descriptions[mode];
     };
@@ -290,7 +302,7 @@ function renderCategories() {
       let selectedResetDays = [];
       const resetWeekInterval = mode === 'days' ? Number(weekIntervalInput.value) : null;
       const resetStartDate = mode === 'days' && resetWeekInterval > 1 ? startDateInput.value : null;
-      const selectedTime = mode === 'days' || mode === 'one-time'
+      const selectedTime = mode === 'days'
         ? selectedTimeInput.value || null
         : null;
 
@@ -305,8 +317,6 @@ function renderCategories() {
         }
       } else if (mode === 'time') {
         resetValue = resetTime.value; // e.g. "13:00"
-      } else if (mode === 'one-time') {
-        resetValue = selectedTime;
       } else if (mode === 'days') {
         selectedResetDays = Array.from(
           categorySection.querySelectorAll('.task-reset-day:checked'),
@@ -396,7 +406,6 @@ function renderCategories() {
         if (e.target.checked) {
           task.completed = true;
           task.completedAt = new Date().toISOString();
-          saveCategories();
 
           // Save completed task record separately for history
           let completedTasks = JSON.parse(localStorage.getItem('completedTasks')) || [];
@@ -410,12 +419,17 @@ function renderCategories() {
             resetTime: task.resetTime || null,
             resetWeekInterval: task.resetWeekInterval || 1,
             resetStartDate: task.resetStartDate || null,
-            oneTime: Boolean(task.oneTime)
+            oneTime: Boolean(task.oneTime || task.resetMode === 'one-time')
           });
           localStorage.setItem('completedTasks', JSON.stringify(completedTasks));
 
-          li.querySelector('.task-text').classList.add('text-decoration-line-through');
-          setTaskResetTimeout(catId, taskId);
+          if (task.oneTime || task.resetMode === 'one-time') {
+            categories[catIndex].tasks.splice(taskIndex, 1);
+            li.remove();
+          } else {
+            li.querySelector('.task-text').classList.add('text-decoration-line-through');
+            setTaskResetTimeout(catId, taskId);
+          }
         } 
         else 
         {
