@@ -72,17 +72,18 @@ const collapsibleDiv = document.createElement('div');
 collapsibleDiv.className = 'collapsible-section';
 
     const ul = document.createElement('ul');
-    ul.className = 'list-group';
+    ul.className = 'list-group completed-task-grid';
 
     tasks.forEach((task) => {
       const li = document.createElement('li');
-      li.className = 'list-group-item d-flex align-items-center';
+      li.className = 'list-group-item completed-task-card';
 
       const taskText = document.createElement('span');
+      taskText.className = 'completed-task-name';
       taskText.textContent = task.task;
 
       const details = document.createElement('span');
-      details.className = 'flex-grow-1 d-flex flex-column';
+      details.className = 'completed-task-details';
       details.appendChild(taskText);
       appendScheduleDetails(details, getTaskWithSchedule(task));
 
@@ -100,7 +101,7 @@ collapsibleDiv.className = 'collapsible-section';
       });
 
       const deleteBtn = document.createElement('button');
-      deleteBtn.className = 'btn btn-sm btn-danger ms-3';
+      deleteBtn.className = 'btn btn-sm btn-danger completed-task-delete';
       deleteBtn.textContent = 'X';
 
       deleteBtn.addEventListener('click', () => {
@@ -177,7 +178,7 @@ function appendScheduleDetails(container, task) {
       }
     });
 
-    if (completedDay !== null && !includesCompletedDay) {
+    if (days.length > 1 && completedDay !== null && !includesCompletedDay) {
       schedule.appendChild(document.createTextNode(' · Completed '));
       const completedDayLabel = document.createElement('strong');
       completedDayLabel.textContent = dayNames[completedDay];
