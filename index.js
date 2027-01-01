@@ -42,7 +42,7 @@ function renderCategories() {
 
     // Create the main section for this category
     const categorySection = document.createElement('div');
-    categorySection.className = 'mb-5';
+    categorySection.className = 'category-card mb-4';
     categorySection.id = category.id;
 
     // Set up the HTML for the category header and task input form
@@ -57,38 +57,83 @@ function renderCategories() {
         </div>
       </div>
       <div class="category-content">
+        <fieldset class="task-recurrence-card">
+          <legend>Task recurrence</legend>
+          <div class="task-recurrence-groups">
+            <div>
+              <div class="task-recurrence-group-title">Repeating</div>
+              <div class="task-recurrence-options">
+                <label class="task-recurrence-option" for="task-reset-${category.id}-interval">
+                  <input class="form-check-input task-reset-mode" type="radio" name="task-reset-mode-${category.id}" id="task-reset-${category.id}-interval" value="interval">
+                  <span>Interval</span>
+                </label>
+                <label class="task-recurrence-option" for="task-reset-${category.id}-time">
+                  <input class="form-check-input task-reset-mode" type="radio" name="task-reset-mode-${category.id}" id="task-reset-${category.id}-time" value="time" checked>
+                  <span>Time of Day</span>
+                </label>
+                <label class="task-recurrence-option" for="task-reset-${category.id}-daily">
+                  <input class="form-check-input task-reset-mode" type="radio" name="task-reset-mode-${category.id}" id="task-reset-${category.id}-daily" value="daily">
+                  <span>Daily</span>
+                </label>
+                <label class="task-recurrence-option" for="task-reset-${category.id}-days">
+                  <input class="form-check-input task-reset-mode" type="radio" name="task-reset-mode-${category.id}" id="task-reset-${category.id}-days" value="days">
+                  <span>Specific days</span>
+                </label>
+              </div>
+            </div>
+            <div>
+              <div class="task-recurrence-group-title">Flexible</div>
+              <div class="task-recurrence-options">
+                <label class="task-recurrence-option" for="task-reset-${category.id}-flexible">
+                  <input class="form-check-input task-reset-mode" type="radio" name="task-reset-mode-${category.id}" id="task-reset-${category.id}-flexible" value="flexible">
+                  <span>As needed</span>
+                </label>
+              </div>
+            </div>
+            <div>
+              <div class="task-recurrence-group-title">One-time</div>
+              <div class="task-recurrence-options">
+                <label class="task-recurrence-option" for="task-reset-${category.id}-one-time">
+                  <input class="form-check-input task-reset-mode" type="radio" name="task-reset-mode-${category.id}" id="task-reset-${category.id}-one-time" value="one-time">
+                  <span>One-time</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+        <div class="task-reset-settings mb-3">
+          <div class="task-reset-interval-row align-items-center gap-2 mb-2" style="display: none;">
+            <label class="form-label mb-0" for="reset-${category.id}-amount">Reset after</label>
+            <input type="number" class="form-control task-reset-amount" id="reset-${category.id}-amount" min="1" value="24" style="max-width: 100px;" placeholder="Time">
+            <select class="form-select task-reset-unit" style="max-width: 100px;">
+              <option value="minutes">min</option>
+              <option value="hours" selected>hr</option>
+              <option value="days">day</option>
+            </select>
+          </div>
+          <div class="task-reset-time-row align-items-center gap-2 mb-2" style="display: none;">
+            <label class="form-label mb-0" for="reset-${category.id}-time">Reset at</label>
+            <input type="time" class="form-control task-reset-time" id="reset-${category.id}-time" style="max-width: 140px;">
+          </div>
+          <fieldset class="task-reset-days flex-wrap gap-3 mb-2" style="display: none;">
+            <legend class="visually-hidden">Reset on these days</legend>
+            <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="1" id="reset-${category.id}-mon"><label class="form-check-label" for="reset-${category.id}-mon">Mon</label></div>
+            <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="2" id="reset-${category.id}-tue"><label class="form-check-label" for="reset-${category.id}-tue">Tue</label></div>
+            <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="3" id="reset-${category.id}-wed"><label class="form-check-label" for="reset-${category.id}-wed">Wed</label></div>
+            <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="4" id="reset-${category.id}-thu"><label class="form-check-label" for="reset-${category.id}-thu">Thu</label></div>
+            <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="5" id="reset-${category.id}-fri"><label class="form-check-label" for="reset-${category.id}-fri">Fri</label></div>
+            <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="6" id="reset-${category.id}-sat"><label class="form-check-label" for="reset-${category.id}-sat">Sat</label></div>
+            <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="0" id="reset-${category.id}-sun"><label class="form-check-label" for="reset-${category.id}-sun">Sun</label></div>
+          </fieldset>
+          <div class="task-reset-selected-time-row align-items-center gap-2 mb-2" style="display: none;">
+            <label class="form-label mb-0" for="reset-${category.id}-selected-time">Time (optional)</label>
+            <input type="time" class="form-control task-reset-selected-time" id="reset-${category.id}-selected-time" style="max-width: 140px;">
+          </div>
+          <div class="task-reset-description"></div>
+        </div>
         <div class="input-group mb-2">
-          <select class="form-select task-reset-mode" style="max-width: 140px;">
-            <option value="interval">Interval</option>
-            <option value="time" selected>Time of Day</option>
-            <option value="daily">Daily</option>
-            <option value="days">Specific days</option>
-            <option value="one-time">One-time</option>
-          </select>
-          <input type="number" class="form-control task-reset-amount" min="1" value="24" style="max-width: 80px;" placeholder="Time">
-          <select class="form-select task-reset-unit" style="max-width: 100px;">
-            <option value="minutes">min</option>
-            <option value="hours" selected>hr</option>
-            <option value="days">day</option>
-          </select>
-          <input type="time" class="form-control task-reset-time" style="max-width: 140px; display: none;">
           <input type="text" class="form-control task-input" placeholder="Enter a task">
           <button class="btn btn-primary add-task-btn">Add</button>
-        </div>
-        <div class="task-reset-description mb-2" style="display: none;"></div>
-        <fieldset class="task-reset-days flex-wrap gap-3 mb-2" style="display: none;">
-          <legend class="visually-hidden">Reset on these days</legend>
-          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="1" id="reset-${category.id}-mon"><label class="form-check-label" for="reset-${category.id}-mon">Mon</label></div>
-          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="2" id="reset-${category.id}-tue"><label class="form-check-label" for="reset-${category.id}-tue">Tue</label></div>
-          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="3" id="reset-${category.id}-wed"><label class="form-check-label" for="reset-${category.id}-wed">Wed</label></div>
-          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="4" id="reset-${category.id}-thu"><label class="form-check-label" for="reset-${category.id}-thu">Thu</label></div>
-          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="5" id="reset-${category.id}-fri"><label class="form-check-label" for="reset-${category.id}-fri">Fri</label></div>
-          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="6" id="reset-${category.id}-sat"><label class="form-check-label" for="reset-${category.id}-sat">Sat</label></div>
-          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="0" id="reset-${category.id}-sun"><label class="form-check-label" for="reset-${category.id}-sun">Sun</label></div>
-        </fieldset>
-        <div class="task-reset-selected-time-row align-items-center gap-2 mb-2" style="display: none;">
-          <label class="form-label mb-0" for="reset-${category.id}-selected-time">Time (optional)</label>
-          <input type="time" class="form-control task-reset-selected-time" id="reset-${category.id}-selected-time" style="max-width: 140px;">
         </div>
         <ul class="list-group task-list"></ul>
       </div>
@@ -110,10 +155,12 @@ function renderCategories() {
     // Get references to form elements for this category
     const input = categorySection.querySelector('.task-input');
     const addBtn = categorySection.querySelector('.add-task-btn');
-    const resetMode = categorySection.querySelector('.task-reset-mode');
+    const resetModes = categorySection.querySelectorAll('.task-reset-mode');
     const resetAmount = categorySection.querySelector('.task-reset-amount');
     const resetUnit = categorySection.querySelector('.task-reset-unit');
     const resetTime = categorySection.querySelector('.task-reset-time');
+    const intervalRow = categorySection.querySelector('.task-reset-interval-row');
+    const timeRow = categorySection.querySelector('.task-reset-time-row');
     const resetDays = categorySection.querySelector('.task-reset-days');
     const selectedTimeRow = categorySection.querySelector('.task-reset-selected-time-row');
     const selectedTimeInput = categorySection.querySelector('.task-reset-selected-time');
@@ -122,25 +169,30 @@ function renderCategories() {
     const deleteCategoryBtn = categorySection.querySelector('.delete-category-btn');
 
     // Show/hide reset inputs based on the selected reset mode
-    resetMode.addEventListener('change', () => {
-      const mode = resetMode.value;
-      resetAmount.style.display = mode === 'interval' ? '' : 'none';
-      resetUnit.style.display = mode === 'interval' ? '' : 'none';
-      resetTime.style.display = mode === 'time' ? '' : 'none';
+    const getSelectedResetMode = () => categorySection.querySelector('.task-reset-mode:checked').value;
+    const updateResetMode = () => {
+      const mode = getSelectedResetMode();
+      resetModes.forEach(modeInput => {
+        modeInput.closest('.task-recurrence-option').classList.toggle('is-selected', modeInput.checked);
+      });
+      intervalRow.style.display = mode === 'interval' ? 'flex' : 'none';
+      timeRow.style.display = mode === 'time' ? 'flex' : 'none';
       resetDays.style.display = mode === 'days' ? 'flex' : 'none';
       selectedTimeRow.style.display = mode === 'days' || mode === 'one-time' ? 'flex' : 'none';
-      resetDescription.textContent = mode === 'daily'
-        ? 'Resets every day at midnight.'
-        : mode === 'days'
-          ? 'Leave the time blank to reset at midnight on the selected days.'
-        : mode === 'one-time'
-          ? 'Removed at the selected time after you complete it; leave blank for midnight.'
-          : '';
-      resetDescription.style.display = resetDescription.textContent ? '' : 'none';
-    });
+      const descriptions = {
+        interval: 'Resets after the selected interval.',
+        time: 'Resets every day at the selected time; leave blank for midnight.',
+        daily: 'Resets every day at midnight.',
+        flexible: 'Resets at midnight without showing a schedule label.',
+        days: 'Leave the time blank to reset at midnight on the selected days.',
+        'one-time': 'Removed at the selected time after you complete it; leave blank for midnight.'
+      };
+      resetDescription.textContent = descriptions[mode];
+    };
+    resetModes.forEach(modeInput => modeInput.addEventListener('change', updateResetMode));
 
     // Initialize reset mode visibility to match the default selection
-    resetMode.dispatchEvent(new Event('change'));
+    updateResetMode();
 
     // Render all tasks for this category
     category.tasks.forEach(task => {
@@ -170,7 +222,7 @@ function renderCategories() {
     addBtn.addEventListener('click', () => {
       // Get and validate task input values
       const taskText = input.value.trim();
-      const mode = resetMode.value;
+      const mode = getSelectedResetMode();
       let resetValue = null;
       let selectedResetDays = [];
       const selectedTime = mode === 'days' || mode === 'one-time'
@@ -310,18 +362,21 @@ function renderCategories() {
 // Add a single task to the DOM for a category
 function addTaskToDOM(list, categoryId, task) {
   const li = document.createElement('li');
-  li.className = 'list-group-item justify-content-between align-items-center';
+  li.className = 'list-group-item task-list-item';
   li.dataset.taskId = task.id;
   const scheduleLabel = formatTaskSchedule(task);
   const scheduleTime = task.resetMode === 'days' && task.resetTime
     ? formatTimeOfDay(task.resetTime)
     : '';
+  const scheduleBadge = scheduleLabel || scheduleTime
+    ? `<span class="badge bg-secondary task-schedule-badge">${scheduleLabel}${scheduleTime ? ` @${scheduleTime}` : ''}</span>`
+    : '';
 
   li.innerHTML = `
     <input type="checkbox" class="form-check-input me-2 task-checkbox" ${task.completed ? 'checked' : ''} />
     <span class="task-text ${task.completed ? 'text-decoration-line-through' : ''} flex-grow-1">${task.text}</span>
-    <span class="badge bg-secondary ms-2">${scheduleLabel}${scheduleTime ? `<br>@${scheduleTime}` : ''}</span>
-    <button class="btn btn-danger btn-sm delete-btn ms-3">x</button>
+    ${scheduleBadge}
+    <button class="btn btn-danger btn-sm delete-btn">x</button>
   `;
 
   list.appendChild(li);
@@ -355,6 +410,7 @@ function formatTimeOfDay(value) {
 }
 
 function formatTaskSchedule(task) {
+  if (task.resetMode === 'flexible') return '';
   if (task.oneTime || task.resetMode === 'one-time') return 'One-time';
   if (task.resetMode === 'daily') return 'Daily';
   if (task.resetMode === 'interval') return formatResetTime(task.resetValue);
@@ -482,7 +538,7 @@ function setTaskResetTimeout(catId, taskId) {
       saveCategories();
       renderCategories();
     }, msUntil);
-  } else if (task.resetMode === 'daily' || task.resetMode === 'one-time') {
+  } else if (task.resetMode === 'daily' || task.resetMode === 'flexible' || task.resetMode === 'one-time') {
     const completedAt = task.completedAt;
     const completedDate = new Date(completedAt);
     if (Number.isNaN(completedDate.getTime())) return;

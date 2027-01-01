@@ -143,6 +143,8 @@ function getTaskWithSchedule(completedTask) {
 }
 
 function appendScheduleDetails(container, task) {
+  if (task.resetMode === 'flexible') return;
+
   const schedule = document.createElement('small');
   schedule.className = 'completed-task-schedule';
 
