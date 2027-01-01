@@ -53,10 +53,12 @@ function renderCategories() {
           <button class="btn btn-outline-secondary btn-sm ms-2 collapse-category-btn">-</button>
         </div>
         <div class="d-flex align-items-center ms-auto">
+          <button class="btn btn-outline-secondary btn-sm me-2 task-setup-toggle" type="button" aria-expanded="${!category.taskSetupHidden}" aria-controls="task-setup-${category.id}">${category.taskSetupHidden ? 'Show task setup' : 'Hide task setup'}</button>
           <button class="btn btn-danger btn-sm delete-category-btn">Delete Category</button>
         </div>
       </div>
       <div class="category-content">
+        <div class="task-creation-controls" id="task-setup-${category.id}"${category.taskSetupHidden ? ' hidden' : ''}>
         <fieldset class="task-recurrence-card">
           <legend>Task recurrence</legend>
           <div class="task-recurrence-groups">
@@ -135,6 +137,7 @@ function renderCategories() {
           <input type="text" class="form-control task-input" placeholder="Enter a task">
           <button class="btn btn-primary add-task-btn">Add</button>
         </div>
+        </div>
         <ul class="list-group task-list"></ul>
       </div>
     `;
@@ -147,6 +150,15 @@ function renderCategories() {
       collapsed = !collapsed;
       categoryContent.style.display = collapsed ? 'none' : '';
       collapseBtn.textContent = collapsed ? '+' : '-';
+    });
+    const taskSetupToggle = categorySection.querySelector('.task-setup-toggle');
+    const taskCreationControls = categorySection.querySelector('.task-creation-controls');
+    taskSetupToggle.addEventListener('click', () => {
+      category.taskSetupHidden = !category.taskSetupHidden;
+      taskCreationControls.hidden = category.taskSetupHidden;
+      taskSetupToggle.textContent = category.taskSetupHidden ? 'Show task setup' : 'Hide task setup';
+      taskSetupToggle.setAttribute('aria-expanded', String(!category.taskSetupHidden));
+      saveCategories();
     });
 
     // Add the category section to the main container
