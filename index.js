@@ -156,7 +156,7 @@ function renderCategories() {
             <input type="date" class="form-control task-reset-start-date" id="reset-${category.id}-start-date" style="max-width: 180px;">
             <div class="task-reset-description w-100">Choose a date that matches one of the selected days.</div>
           </div>
-          <div class="task-reset-description"></div>
+          <div class="task-reset-description task-reset-mode-description"></div>
         </div>
         <div class="input-group mb-2">
           <input type="text" class="form-control task-input" placeholder="Enter a task">
@@ -222,7 +222,7 @@ function renderCategories() {
     const weekIntervalInput = categorySection.querySelector('.task-reset-week-interval');
     const startDateRow = categorySection.querySelector('.task-reset-start-date-row');
     const startDateInput = categorySection.querySelector('.task-reset-start-date');
-    const resetDescription = categorySection.querySelector('.task-reset-description');
+    const resetDescription = categorySection.querySelector('.task-reset-mode-description');
     const list = categorySection.querySelector('.task-list');
     const deleteCategoryBtn = categorySection.querySelector('.delete-category-btn');
 
@@ -240,13 +240,13 @@ function renderCategories() {
       startDateRow.style.display = mode === 'days' && Number(weekIntervalInput.value) > 1 ? 'flex' : 'none';
       selectedTimeRow.style.display = mode === 'days' || mode === 'one-time' ? 'flex' : 'none';
       const descriptions = {
-        interval: 'Resets after the selected interval.',
+        interval: 'Resets after the selected interval from the time you complete it.',
         time: 'Resets every day at the selected time; leave blank for midnight.',
-        daily: 'Resets every day at midnight.',
-        flexible: 'Resets at midnight without showing a schedule label.',
+        daily: 'Resets at midnight each day.',
+        flexible: 'Resets at midnight and does not show a schedule label.',
         days: Number(weekIntervalInput.value) > 1
-          ? 'Choose the first scheduled day to anchor the repeat cycle. Leave the time blank for midnight.'
-          : 'Leave the time blank to reset at midnight on the selected days.',
+          ? `Repeats on the selected days every ${weekIntervalInput.value} weeks, starting with the chosen date. Leave the time blank for midnight.`
+          : 'Repeats weekly on the selected days; leave the time blank for midnight.',
         'one-time': 'Removed at the selected time after you complete it; leave blank for midnight.'
       };
       resetDescription.textContent = descriptions[mode];
