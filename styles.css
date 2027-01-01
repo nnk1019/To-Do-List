@@ -238,7 +238,7 @@ body.night-mode a:hover, body.night-mode a:focus
 #completedTasksContainer .completed-task-grid 
 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: 1fr;
   gap: 0.5rem;
 }
 

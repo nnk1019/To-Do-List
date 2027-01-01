@@ -22,7 +22,14 @@ function render() {
     return acc;
   }, {});
 
-  for (const [category, tasks] of Object.entries(grouped)) {
+  const sortedGroups = Object.entries(grouped)
+    .map(([category, tasks]) => ({
+      category,
+      tasks: tasks.sort((a, b) => completionTimestamp(b) - completionTimestamp(a))
+    }))
+    .sort((a, b) => completionTimestamp(b.tasks[0]) - completionTimestamp(a.tasks[0]));
+
+  for (const { category, tasks } of sortedGroups) {
     const catSection = document.createElement('section');
     catSection.className = 'mb-4';
 
@@ -123,6 +130,11 @@ collapsibleDiv.className = 'collapsible-section';
     catSection.appendChild(collapsibleDiv);
     container.appendChild(catSection);
   }
+}
+
+function completionTimestamp(task) {
+  const timestamp = Date.parse(task.completedAt);
+  return Number.isFinite(timestamp) ? timestamp : Number.NEGATIVE_INFINITY;
 }
 
 function getTaskWithSchedule(completedTask) {
