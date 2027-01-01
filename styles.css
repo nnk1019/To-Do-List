@@ -21,6 +21,12 @@ li
   margin-left: 10px;
 }
 
+.completed-task-schedule 
+{
+  font-size: 0.85em;
+  color: gray;
+}
+
 body 
 {
   position: relative;
@@ -36,6 +42,11 @@ body.night-mode .container, body.night-mode .list-group-item
 {
   background-color: #23272b !important;
   color: #f1f1f1 !important;
+}
+
+body.night-mode .completed-task-schedule 
+{
+  color: #c3c3c3;
 }
 
 body.night-mode input, body.night-mode select, body.night-mode textarea 

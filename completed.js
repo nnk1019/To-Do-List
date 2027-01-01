@@ -80,6 +80,11 @@ collapsibleDiv.className = 'collapsible-section';
       const taskText = document.createElement('span');
       taskText.textContent = task.task;
 
+      const details = document.createElement('span');
+      details.className = 'flex-grow-1 d-flex flex-column';
+      details.appendChild(taskText);
+      appendScheduleDetails(details, task);
+
       const timestamp = document.createElement('span');
       timestamp.className = 'completed-task-time';
       const dateObj = new Date(task.completedAt);
@@ -102,11 +107,7 @@ collapsibleDiv.className = 'collapsible-section';
       });
 
       // Flex alignment for timestamp
-      const left = document.createElement('span');
-      left.className = 'flex-grow-1';
-      left.appendChild(taskText);
-
-      li.appendChild(left);
+      li.appendChild(details);
       li.appendChild(timestamp);
       li.appendChild(deleteBtn);
       ul.appendChild(li);
@@ -116,6 +117,69 @@ collapsibleDiv.className = 'collapsible-section';
     catSection.appendChild(collapsibleDiv);
     container.appendChild(catSection);
   }
+}
+
+function appendScheduleDetails(container, task) {
+  if (!task.resetMode) return;
+
+  const schedule = document.createElement('small');
+  schedule.className = 'completed-task-schedule';
+  const legacyOneTimePrefix = task.oneTime && task.resetMode !== 'one-time' ? 'One-time · ' : '';
+
+  if (task.resetMode === 'days') {
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const days = Array.isArray(task.resetDays)
+      ? task.resetDays.filter(day => Number.isInteger(day) && day >= 0 && day < dayNames.length)
+      : [];
+    const completedDate = new Date(task.completedAt);
+    const completedDay = Number.isNaN(completedDate.getTime()) ? null : completedDate.getDay();
+    const includesCompletedDay = days.includes(completedDay);
+
+    schedule.appendChild(document.createTextNode(`${legacyOneTimePrefix}Specific days: `));
+    days.forEach((day, index) => {
+      if (index > 0) schedule.appendChild(document.createTextNode(', '));
+      if (day === completedDay) {
+        const highlightedDay = document.createElement('strong');
+        highlightedDay.textContent = dayNames[day];
+        schedule.appendChild(highlightedDay);
+      } else {
+        schedule.appendChild(document.createTextNode(dayNames[day]));
+      }
+    });
+
+    if (completedDay !== null && !includesCompletedDay) {
+      schedule.appendChild(document.createTextNode(' · Completed '));
+      const completedDayLabel = document.createElement('strong');
+      completedDayLabel.textContent = dayNames[completedDay];
+      schedule.appendChild(completedDayLabel);
+    }
+  } else if (task.resetMode === 'interval') {
+    schedule.textContent = `${legacyOneTimePrefix}Interval: ${formatInterval(task.resetValue)}`;
+  } else if (task.resetMode === 'time') {
+    schedule.textContent = `${legacyOneTimePrefix}Time of Day: ${task.resetValue || 'Not set'}`;
+  } else if (task.resetMode === 'daily') {
+    schedule.textContent = 'Daily';
+  } else if (task.resetMode === 'one-time') {
+    schedule.textContent = 'One-time';
+  } else {
+    return;
+  }
+
+  container.appendChild(schedule);
+}
+
+function formatInterval(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return 'Not set';
+  if (ms % 86400000 === 0) return `${ms / 86400000} ${ms === 86400000 ? 'day' : 'days'}`;
+  if (ms % 3600000 === 0) {
+    const hours = ms / 3600000;
+    return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  }
+  if (ms % 60000 === 0) {
+    const minutes = ms / 60000;
+    return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  }
+  return `${ms} ms`;
 }
 
 

@@ -53,12 +53,6 @@ function renderCategories() {
           <button class="btn btn-outline-secondary btn-sm ms-2 collapse-category-btn">-</button>
         </div>
         <div class="d-flex align-items-center ms-auto">
-          <div class="form-check mb-0 me-2">
-            <input class="form-check-input one-time-checkbox" type="checkbox" id="oneTimeTask-${category.id}">
-            <label class="form-check-label" for="oneTimeTask-${category.id}">
-              One-time task
-            </label>
-          </div>
           <button class="btn btn-danger btn-sm delete-category-btn">Delete Category</button>
         </div>
       </div>
@@ -67,7 +61,9 @@ function renderCategories() {
           <select class="form-select task-reset-mode" style="max-width: 140px;">
             <option value="interval">Interval</option>
             <option value="time" selected>Time of Day</option>
+            <option value="daily">Daily</option>
             <option value="days">Specific days</option>
+            <option value="one-time">One-time</option>
           </select>
           <input type="number" class="form-control task-reset-amount" min="1" value="24" style="max-width: 80px;" placeholder="Time">
           <select class="form-select task-reset-unit" style="max-width: 100px;">
@@ -79,6 +75,7 @@ function renderCategories() {
           <input type="text" class="form-control task-input" placeholder="Enter a task">
           <button class="btn btn-primary add-task-btn">Add</button>
         </div>
+        <div class="task-reset-description mb-2" style="display: none;"></div>
         <fieldset class="task-reset-days flex-wrap gap-3 mb-2" style="display: none;">
           <legend class="visually-hidden">Reset on these days</legend>
           <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="1" id="reset-${category.id}-mon"><label class="form-check-label" for="reset-${category.id}-mon">Mon</label></div>
@@ -114,28 +111,23 @@ function renderCategories() {
     const resetUnit = categorySection.querySelector('.task-reset-unit');
     const resetTime = categorySection.querySelector('.task-reset-time');
     const resetDays = categorySection.querySelector('.task-reset-days');
-    const oneTimeCheckbox = categorySection.querySelector('.one-time-checkbox');
+    const resetDescription = categorySection.querySelector('.task-reset-description');
     const list = categorySection.querySelector('.task-list');
     const deleteCategoryBtn = categorySection.querySelector('.delete-category-btn');
 
     // Show/hide reset inputs based on the selected reset mode
     resetMode.addEventListener('change', () => {
-      if (resetMode.value === 'interval') {
-        resetAmount.style.display = '';
-        resetUnit.style.display = '';
-        resetTime.style.display = 'none';
-        resetDays.style.display = 'none';
-      } else if (resetMode.value === 'time') {
-        resetAmount.style.display = 'none';
-        resetUnit.style.display = 'none';
-        resetTime.style.display = '';
-        resetDays.style.display = 'none';
-      } else {
-        resetAmount.style.display = 'none';
-        resetUnit.style.display = 'none';
-        resetTime.style.display = 'none';
-        resetDays.style.display = 'flex';
-      }
+      const mode = resetMode.value;
+      resetAmount.style.display = mode === 'interval' ? '' : 'none';
+      resetUnit.style.display = mode === 'interval' ? '' : 'none';
+      resetTime.style.display = mode === 'time' ? '' : 'none';
+      resetDays.style.display = mode === 'days' ? 'flex' : 'none';
+      resetDescription.textContent = mode === 'daily'
+        ? 'Resets every day at midnight.'
+        : mode === 'one-time'
+          ? 'Removed at midnight after you complete it.'
+          : '';
+      resetDescription.style.display = resetDescription.textContent ? '' : 'none';
     });
 
     // Initialize reset mode visibility to match the default selection
@@ -169,7 +161,6 @@ function renderCategories() {
     addBtn.addEventListener('click', () => {
       // Get and validate task input values
       const taskText = input.value.trim();
-      const isOneTime = oneTimeCheckbox.checked;
       const mode = resetMode.value;
       let resetValue = null;
       let selectedResetDays = [];
@@ -217,7 +208,7 @@ function renderCategories() {
         resetMode: mode,
         resetValue: resetValue,
         resetDays: selectedResetDays,
-        oneTime: isOneTime
+        oneTime: mode === 'one-time'
       };
       const catIndex = categories.findIndex(c => c.id === category.id);
       if (catIndex > -1) {
@@ -225,7 +216,6 @@ function renderCategories() {
         saveCategories();
         addTaskToDOM(list, category.id, newTask);
         input.value = '';
-        oneTimeCheckbox.checked = false;
         categorySection.querySelectorAll('.task-reset-day').forEach(day => {
           day.checked = false;
         });
@@ -266,7 +256,11 @@ function renderCategories() {
           completedTasks.push({
             task: task.text,
             completedAt: task.completedAt,
-            category: category.name
+            category: category.name,
+            resetMode: task.resetMode,
+            resetValue: task.resetValue,
+            resetDays: Array.isArray(task.resetDays) ? [...task.resetDays] : [],
+            oneTime: Boolean(task.oneTime)
           });
           localStorage.setItem('completedTasks', JSON.stringify(completedTasks));
 
@@ -328,13 +322,8 @@ function formatResetDays(days) {
 }
 
 function formatTaskSchedule(task) {
-  if (task.oneTime) {
-    if (task.resetMode === 'time' && task.resetValue) return `One-time @${task.resetValue}`;
-    if (task.resetMode === 'days' && task.resetDays?.length) {
-      return `One-time: ${formatResetDays(task.resetDays)}`;
-    }
-    return 'One-time';
-  }
+  if (task.oneTime || task.resetMode === 'one-time') return 'One-time';
+  if (task.resetMode === 'daily') return 'Daily';
   if (task.resetMode === 'interval') return formatResetTime(task.resetValue);
   if (task.resetMode === 'time' && task.resetValue) return `@${task.resetValue}`;
   if (task.resetMode === 'days' && task.resetDays?.length) return formatResetDays(task.resetDays);
@@ -435,6 +424,38 @@ function setTaskResetTimeout(catId, taskId) {
       if (!currentTask.completed || currentTask.completedAt !== completedAt) return;
 
       if (currentTask.oneTime) {
+        categories[catIdx].tasks.splice(tIdx, 1);
+      } else {
+        currentTask.completed = false;
+        currentTask.completedAt = null;
+      }
+      saveCategories();
+      renderCategories();
+    }, msUntil);
+  } else if (task.resetMode === 'daily' || task.resetMode === 'one-time') {
+    const completedAt = task.completedAt;
+    const completedTime = new Date(completedAt).getTime();
+    if (Number.isNaN(completedTime)) return;
+
+    const now = new Date();
+    const todayMidnight = new Date(now);
+    todayMidnight.setHours(0, 0, 0, 0);
+    const nextMidnight = new Date(todayMidnight);
+    nextMidnight.setDate(nextMidnight.getDate() + 1);
+    const missedMidnight = completedTime < todayMidnight.getTime();
+    const msUntil = missedMidnight ? 0 : nextMidnight.getTime() - now.getTime();
+
+    setTimeout(() => {
+      categories = JSON.parse(localStorage.getItem('categories')) || categories;
+      const catIdx = categories.findIndex(c => c.id === catId);
+      if (catIdx === -1) return;
+      const tIdx = categories[catIdx].tasks.findIndex(t => t.id === taskId);
+      if (tIdx === -1) return;
+
+      const currentTask = categories[catIdx].tasks[tIdx];
+      if (!currentTask.completed || currentTask.completedAt !== completedAt) return;
+
+      if (currentTask.resetMode === 'one-time') {
         categories[catIdx].tasks.splice(tIdx, 1);
       } else {
         currentTask.completed = false;
