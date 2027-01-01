@@ -221,17 +221,28 @@ render();
 
 // Toggle theme functionality
 const themeBtn = document.getElementById('toggleThemeBtn');
-function updateThemeBtnText() {
-  themeBtn.textContent = document.body.classList.contains('night-mode') ? 'Day' : 'Night';
+function updateThemeBtnIcon() {
+  const isNightMode = document.body.classList.contains('night-mode');
+  const label = isNightMode ? 'Switch to day mode' : 'Switch to night mode';
+  themeBtn.innerHTML = isNightMode
+    ? `<svg class="theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"></path>
+      </svg>`
+    : `<svg class="theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"></path>
+      </svg>`;
+  themeBtn.setAttribute('aria-label', label);
+  themeBtn.title = label;
 }
 themeBtn.addEventListener('click', () => {
   document.body.classList.toggle('night-mode');
   localStorage.setItem('theme', document.body.classList.contains('night-mode') ? 'night' : 'day');
-  updateThemeBtnText();
+  updateThemeBtnIcon();
 });
 
 if (localStorage.getItem('theme') === 'night') {
   document.body.classList.add('night-mode');
 }
-updateThemeBtnText();
+updateThemeBtnIcon();
 

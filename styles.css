@@ -254,6 +254,24 @@ body.night-mode .btn-outline-dark
   top: 1rem !important;
   right: 1rem !important;
   left: auto !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+
+.theme-toggle-icon 
+{
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
 }
 
 body.night-mode a, body.night-mode a:visited 
