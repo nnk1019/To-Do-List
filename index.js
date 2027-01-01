@@ -67,6 +67,7 @@ function renderCategories() {
           <select class="form-select task-reset-mode" style="max-width: 140px;">
             <option value="interval">Interval</option>
             <option value="time" selected>Time of Day</option>
+            <option value="days">Specific days</option>
           </select>
           <input type="number" class="form-control task-reset-amount" min="1" value="24" style="max-width: 80px;" placeholder="Time">
           <select class="form-select task-reset-unit" style="max-width: 100px;">
@@ -78,6 +79,16 @@ function renderCategories() {
           <input type="text" class="form-control task-input" placeholder="Enter a task">
           <button class="btn btn-primary add-task-btn">Add</button>
         </div>
+        <fieldset class="task-reset-days flex-wrap gap-3 mb-2" style="display: none;">
+          <legend class="visually-hidden">Reset on these days</legend>
+          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="1" id="reset-${category.id}-mon"><label class="form-check-label" for="reset-${category.id}-mon">Mon</label></div>
+          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="2" id="reset-${category.id}-tue"><label class="form-check-label" for="reset-${category.id}-tue">Tue</label></div>
+          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="3" id="reset-${category.id}-wed"><label class="form-check-label" for="reset-${category.id}-wed">Wed</label></div>
+          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="4" id="reset-${category.id}-thu"><label class="form-check-label" for="reset-${category.id}-thu">Thu</label></div>
+          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="5" id="reset-${category.id}-fri"><label class="form-check-label" for="reset-${category.id}-fri">Fri</label></div>
+          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="6" id="reset-${category.id}-sat"><label class="form-check-label" for="reset-${category.id}-sat">Sat</label></div>
+          <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="0" id="reset-${category.id}-sun"><label class="form-check-label" for="reset-${category.id}-sun">Sun</label></div>
+        </fieldset>
         <ul class="list-group task-list"></ul>
       </div>
     `;
@@ -102,6 +113,7 @@ function renderCategories() {
     const resetAmount = categorySection.querySelector('.task-reset-amount');
     const resetUnit = categorySection.querySelector('.task-reset-unit');
     const resetTime = categorySection.querySelector('.task-reset-time');
+    const resetDays = categorySection.querySelector('.task-reset-days');
     const oneTimeCheckbox = categorySection.querySelector('.one-time-checkbox');
     const list = categorySection.querySelector('.task-list');
     const deleteCategoryBtn = categorySection.querySelector('.delete-category-btn');
@@ -112,10 +124,17 @@ function renderCategories() {
         resetAmount.style.display = '';
         resetUnit.style.display = '';
         resetTime.style.display = 'none';
-      } else {
+        resetDays.style.display = 'none';
+      } else if (resetMode.value === 'time') {
         resetAmount.style.display = 'none';
         resetUnit.style.display = 'none';
         resetTime.style.display = '';
+        resetDays.style.display = 'none';
+      } else {
+        resetAmount.style.display = 'none';
+        resetUnit.style.display = 'none';
+        resetTime.style.display = 'none';
+        resetDays.style.display = 'flex';
       }
     });
 
@@ -153,6 +172,7 @@ function renderCategories() {
       const isOneTime = oneTimeCheckbox.checked;
       const mode = resetMode.value;
       let resetValue = null;
+      let selectedResetDays = [];
 
       // Calculate reset value based on mode
       if (mode === 'interval') {
@@ -165,10 +185,20 @@ function renderCategories() {
         }
       } else if (mode === 'time') {
         resetValue = resetTime.value; // e.g. "13:00"
+      } else if (mode === 'days') {
+        selectedResetDays = Array.from(
+          categorySection.querySelectorAll('.task-reset-day:checked'),
+          day => Number(day.value)
+        );
       }
 
       if (!taskText) {
         alert('Please enter a task!');
+        return;
+      }
+
+      if (mode === 'days' && selectedResetDays.length === 0) {
+        alert('Please select at least one reset day!');
         return;
       }
 
@@ -186,6 +216,7 @@ function renderCategories() {
         completedAt: null,
         resetMode: mode,
         resetValue: resetValue,
+        resetDays: selectedResetDays,
         oneTime: isOneTime
       };
       const catIndex = categories.findIndex(c => c.id === category.id);
@@ -195,6 +226,9 @@ function renderCategories() {
         addTaskToDOM(list, category.id, newTask);
         input.value = '';
         oneTimeCheckbox.checked = false;
+        categorySection.querySelectorAll('.task-reset-day').forEach(day => {
+          day.checked = false;
+        });
       }
     });
 
@@ -267,13 +301,12 @@ function addTaskToDOM(list, categoryId, task) {
   const li = document.createElement('li');
   li.className = 'list-group-item justify-content-between align-items-center';
   li.dataset.taskId = task.id;
+  const scheduleLabel = formatTaskSchedule(task);
 
   li.innerHTML = `
     <input type="checkbox" class="form-check-input me-2 task-checkbox" ${task.completed ? 'checked' : ''} />
     <span class="task-text ${task.completed ? 'text-decoration-line-through' : ''} flex-grow-1">${task.text}</span>
-    <span class="badge bg-secondary ms-2">
-      ${task.oneTime ? (task.resetMode === 'time' && task.resetValue ? 'One-time @' + task.resetValue : 'One-time') : (task.resetMode === 'interval' ? formatResetTime(task.resetValue) : (task.resetMode === 'time' && task.resetValue ? '@' + task.resetValue : ''))}
-    </span>
+    <span class="badge bg-secondary ms-2">${scheduleLabel}</span>
     <button class="btn btn-danger btn-sm delete-btn ms-3">x</button>
   `;
 
@@ -287,6 +320,25 @@ function formatResetTime(ms) {
   if (ms % 3600000 === 0) return `[${ms / 3600000}hr]`;
   if (ms % 60000 === 0) return `[${ms / 60000}m]`;
   return `[${ms}ms]`;
+}
+
+function formatResetDays(days) {
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return `Every ${days.map(day => dayNames[day]).join(', ')}`;
+}
+
+function formatTaskSchedule(task) {
+  if (task.oneTime) {
+    if (task.resetMode === 'time' && task.resetValue) return `One-time @${task.resetValue}`;
+    if (task.resetMode === 'days' && task.resetDays?.length) {
+      return `One-time: ${formatResetDays(task.resetDays)}`;
+    }
+    return 'One-time';
+  }
+  if (task.resetMode === 'interval') return formatResetTime(task.resetValue);
+  if (task.resetMode === 'time' && task.resetValue) return `@${task.resetValue}`;
+  if (task.resetMode === 'days' && task.resetDays?.length) return formatResetDays(task.resetDays);
+  return '';
 }
 
 // Save the categories array to localStorage
@@ -355,6 +407,38 @@ function setTaskResetTimeout(catId, taskId) {
       } else {
         categories[catIdx].tasks[tIdx].completed = false;
         categories[catIdx].tasks[tIdx].completedAt = null;
+      }
+      saveCategories();
+      renderCategories();
+    }, msUntil);
+  } else if (task.resetMode === 'days') {
+    const resetDays = task.resetDays;
+    if (!Array.isArray(resetDays) || resetDays.length === 0) return;
+
+    const nextReset = new Date(task.completedAt);
+    if (Number.isNaN(nextReset.getTime())) return;
+    nextReset.setHours(0, 0, 0, 0);
+    do {
+      nextReset.setDate(nextReset.getDate() + 1);
+    } while (!resetDays.includes(nextReset.getDay()));
+
+    const completedAt = task.completedAt;
+    const msUntil = Math.max(0, nextReset.getTime() - Date.now());
+    setTimeout(() => {
+      categories = JSON.parse(localStorage.getItem('categories')) || categories;
+      const catIdx = categories.findIndex(c => c.id === catId);
+      if (catIdx === -1) return;
+      const tIdx = categories[catIdx].tasks.findIndex(t => t.id === taskId);
+      if (tIdx === -1) return;
+
+      const currentTask = categories[catIdx].tasks[tIdx];
+      if (!currentTask.completed || currentTask.completedAt !== completedAt) return;
+
+      if (currentTask.oneTime) {
+        categories[catIdx].tasks.splice(tIdx, 1);
+      } else {
+        currentTask.completed = false;
+        currentTask.completedAt = null;
       }
       saveCategories();
       renderCategories();
