@@ -86,6 +86,10 @@ function renderCategories() {
           <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="6" id="reset-${category.id}-sat"><label class="form-check-label" for="reset-${category.id}-sat">Sat</label></div>
           <div class="form-check"><input class="form-check-input task-reset-day" type="checkbox" value="0" id="reset-${category.id}-sun"><label class="form-check-label" for="reset-${category.id}-sun">Sun</label></div>
         </fieldset>
+        <div class="task-reset-selected-time-row align-items-center gap-2 mb-2" style="display: none;">
+          <label class="form-label mb-0" for="reset-${category.id}-selected-time">Time (optional)</label>
+          <input type="time" class="form-control task-reset-selected-time" id="reset-${category.id}-selected-time" style="max-width: 140px;">
+        </div>
         <ul class="list-group task-list"></ul>
       </div>
     `;
@@ -111,6 +115,8 @@ function renderCategories() {
     const resetUnit = categorySection.querySelector('.task-reset-unit');
     const resetTime = categorySection.querySelector('.task-reset-time');
     const resetDays = categorySection.querySelector('.task-reset-days');
+    const selectedTimeRow = categorySection.querySelector('.task-reset-selected-time-row');
+    const selectedTimeInput = categorySection.querySelector('.task-reset-selected-time');
     const resetDescription = categorySection.querySelector('.task-reset-description');
     const list = categorySection.querySelector('.task-list');
     const deleteCategoryBtn = categorySection.querySelector('.delete-category-btn');
@@ -122,10 +128,13 @@ function renderCategories() {
       resetUnit.style.display = mode === 'interval' ? '' : 'none';
       resetTime.style.display = mode === 'time' ? '' : 'none';
       resetDays.style.display = mode === 'days' ? 'flex' : 'none';
+      selectedTimeRow.style.display = mode === 'days' || mode === 'one-time' ? 'flex' : 'none';
       resetDescription.textContent = mode === 'daily'
         ? 'Resets every day at midnight.'
+        : mode === 'days'
+          ? 'Leave the time blank to reset at midnight on the selected days.'
         : mode === 'one-time'
-          ? 'Removed at midnight after you complete it.'
+          ? 'Removed at the selected time after you complete it; leave blank for midnight.'
           : '';
       resetDescription.style.display = resetDescription.textContent ? '' : 'none';
     });
@@ -164,6 +173,9 @@ function renderCategories() {
       const mode = resetMode.value;
       let resetValue = null;
       let selectedResetDays = [];
+      const selectedTime = mode === 'days' || mode === 'one-time'
+        ? selectedTimeInput.value || null
+        : null;
 
       // Calculate reset value based on mode
       if (mode === 'interval') {
@@ -176,6 +188,8 @@ function renderCategories() {
         }
       } else if (mode === 'time') {
         resetValue = resetTime.value; // e.g. "13:00"
+      } else if (mode === 'one-time') {
+        resetValue = selectedTime;
       } else if (mode === 'days') {
         selectedResetDays = Array.from(
           categorySection.querySelectorAll('.task-reset-day:checked'),
@@ -208,6 +222,7 @@ function renderCategories() {
         resetMode: mode,
         resetValue: resetValue,
         resetDays: selectedResetDays,
+        resetTime: mode === 'days' ? selectedTime : null,
         oneTime: mode === 'one-time'
       };
       const catIndex = categories.findIndex(c => c.id === category.id);
@@ -219,6 +234,7 @@ function renderCategories() {
         categorySection.querySelectorAll('.task-reset-day').forEach(day => {
           day.checked = false;
         });
+        selectedTimeInput.value = '';
       }
     });
 
@@ -260,6 +276,7 @@ function renderCategories() {
             resetMode: task.resetMode,
             resetValue: task.resetValue,
             resetDays: Array.isArray(task.resetDays) ? [...task.resetDays] : [],
+            resetTime: task.resetTime || null,
             oneTime: Boolean(task.oneTime)
           });
           localStorage.setItem('completedTasks', JSON.stringify(completedTasks));
@@ -296,11 +313,14 @@ function addTaskToDOM(list, categoryId, task) {
   li.className = 'list-group-item justify-content-between align-items-center';
   li.dataset.taskId = task.id;
   const scheduleLabel = formatTaskSchedule(task);
+  const scheduleTime = task.resetMode === 'days' && task.resetTime
+    ? formatTimeOfDay(task.resetTime)
+    : '';
 
   li.innerHTML = `
     <input type="checkbox" class="form-check-input me-2 task-checkbox" ${task.completed ? 'checked' : ''} />
     <span class="task-text ${task.completed ? 'text-decoration-line-through' : ''} flex-grow-1">${task.text}</span>
-    <span class="badge bg-secondary ms-2">${scheduleLabel}</span>
+    <span class="badge bg-secondary ms-2">${scheduleLabel}${scheduleTime ? `<br>${scheduleTime}` : ''}</span>
     <button class="btn btn-danger btn-sm delete-btn ms-3">x</button>
   `;
 
@@ -339,7 +359,9 @@ function formatTaskSchedule(task) {
   if (task.resetMode === 'daily') return 'Daily';
   if (task.resetMode === 'interval') return formatResetTime(task.resetValue);
   if (task.resetMode === 'time' && task.resetValue) return `@${formatTimeOfDay(task.resetValue)}`;
-  if (task.resetMode === 'days' && task.resetDays?.length) return formatResetDays(task.resetDays);
+  if (task.resetMode === 'days' && task.resetDays?.length) {
+    return formatResetDays(task.resetDays);
+  }
   return '';
 }
 
@@ -417,14 +439,29 @@ function setTaskResetTimeout(catId, taskId) {
     const resetDays = task.resetDays;
     if (!Array.isArray(resetDays) || resetDays.length === 0) return;
 
-    const nextReset = new Date(task.completedAt);
-    if (Number.isNaN(nextReset.getTime())) return;
-    nextReset.setHours(0, 0, 0, 0);
-    do {
-      nextReset.setDate(nextReset.getDate() + 1);
-    } while (!resetDays.includes(nextReset.getDay()));
+    const completedAt = new Date(task.completedAt);
+    if (Number.isNaN(completedAt.getTime())) return;
 
-    const completedAt = task.completedAt;
+    const [resetHour, resetMinute] = (task.resetTime || '00:00').split(':').map(Number);
+    if (!Number.isInteger(resetHour) || !Number.isInteger(resetMinute)) return;
+
+    const nextReset = new Date(completedAt);
+    nextReset.setHours(0, 0, 0, 0);
+    let foundNextReset = false;
+    for (let dayOffset = 0; dayOffset < 8; dayOffset++) {
+      if (resetDays.includes(nextReset.getDay())) {
+        nextReset.setHours(resetHour, resetMinute, 0, 0);
+        if (nextReset > completedAt) {
+          foundNextReset = true;
+          break;
+        }
+        nextReset.setHours(0, 0, 0, 0);
+      }
+      nextReset.setDate(nextReset.getDate() + 1);
+    }
+    if (!foundNextReset) return;
+
+    const completedAtValue = task.completedAt;
     const msUntil = Math.max(0, nextReset.getTime() - Date.now());
     setTimeout(() => {
       categories = JSON.parse(localStorage.getItem('categories')) || categories;
@@ -434,7 +471,7 @@ function setTaskResetTimeout(catId, taskId) {
       if (tIdx === -1) return;
 
       const currentTask = categories[catIdx].tasks[tIdx];
-      if (!currentTask.completed || currentTask.completedAt !== completedAt) return;
+      if (!currentTask.completed || currentTask.completedAt !== completedAtValue) return;
 
       if (currentTask.oneTime) {
         categories[catIdx].tasks.splice(tIdx, 1);
@@ -447,16 +484,17 @@ function setTaskResetTimeout(catId, taskId) {
     }, msUntil);
   } else if (task.resetMode === 'daily' || task.resetMode === 'one-time') {
     const completedAt = task.completedAt;
-    const completedTime = new Date(completedAt).getTime();
-    if (Number.isNaN(completedTime)) return;
+    const completedDate = new Date(completedAt);
+    if (Number.isNaN(completedDate.getTime())) return;
 
-    const now = new Date();
-    const todayMidnight = new Date(now);
-    todayMidnight.setHours(0, 0, 0, 0);
-    const nextMidnight = new Date(todayMidnight);
-    nextMidnight.setDate(nextMidnight.getDate() + 1);
-    const missedMidnight = completedTime < todayMidnight.getTime();
-    const msUntil = missedMidnight ? 0 : nextMidnight.getTime() - now.getTime();
+    const time = task.resetMode === 'one-time' ? task.resetValue || '00:00' : '00:00';
+    const [resetHour, resetMinute] = time.split(':').map(Number);
+    if (!Number.isInteger(resetHour) || !Number.isInteger(resetMinute)) return;
+
+    const nextReset = new Date(completedDate);
+    nextReset.setHours(resetHour, resetMinute, 0, 0);
+    if (nextReset <= completedDate) nextReset.setDate(nextReset.getDate() + 1);
+    const msUntil = Math.max(0, nextReset.getTime() - Date.now());
 
     setTimeout(() => {
       categories = JSON.parse(localStorage.getItem('categories')) || categories;

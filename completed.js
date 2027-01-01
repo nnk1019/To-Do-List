@@ -137,6 +137,7 @@ function getTaskWithSchedule(completedTask) {
     resetMode: savedTask.resetMode,
     resetValue: savedTask.resetValue,
     resetDays: savedTask.resetDays,
+    resetTime: savedTask.resetTime,
     oneTime: savedTask.oneTime
   };
 }
@@ -148,6 +149,12 @@ function appendScheduleDetails(container, task) {
   if (task.oneTime || task.resetMode === 'one-time') {
     schedule.textContent = 'One-time';
     container.appendChild(schedule);
+    if (task.resetMode === 'one-time' && task.resetValue) {
+      const time = document.createElement('small');
+      time.className = 'completed-task-schedule';
+      time.textContent = `Time: ${formatTimeOfDay(task.resetValue)}`;
+      container.appendChild(time);
+    }
     return;
   }
 
@@ -195,6 +202,12 @@ function appendScheduleDetails(container, task) {
   }
 
   container.appendChild(schedule);
+  if (task.resetMode === 'days' && task.resetTime) {
+    const time = document.createElement('small');
+    time.className = 'completed-task-schedule';
+    time.textContent = `Time: ${formatTimeOfDay(task.resetTime)}`;
+    container.appendChild(time);
+  }
 }
 
 function formatInterval(ms) {
