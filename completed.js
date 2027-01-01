@@ -34,7 +34,7 @@ function render() {
     catSection.className = 'mb-4';
 
 const catTitleRow = document.createElement('div');
-catTitleRow.className = 'd-flex align-items-center mb-2';
+catTitleRow.className = 'd-flex align-items-center mb-2 completed-task-category-header';
 
 const leftGroup = document.createElement('div');
 leftGroup.className = 'd-flex align-items-center';

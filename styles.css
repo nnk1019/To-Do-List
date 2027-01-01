@@ -282,6 +282,12 @@ body.night-mode a:hover, body.night-mode a:focus
   gap: 0.5rem;
 }
 
+#completedTasksContainer .completed-task-category-header 
+{
+  width: 100%;
+  max-width: 800px;
+}
+
 #completedTasksContainer .completed-task-card 
 {
   display: grid !important;
