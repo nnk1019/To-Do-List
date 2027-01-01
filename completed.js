@@ -152,7 +152,7 @@ function appendScheduleDetails(container, task) {
     if (task.resetMode === 'one-time' && task.resetValue) {
       const time = document.createElement('small');
       time.className = 'completed-task-schedule';
-      time.textContent = `Time: ${formatTimeOfDay(task.resetValue)}`;
+      time.textContent = `@${formatTimeOfDay(task.resetValue)}`;
       container.appendChild(time);
     }
     return;
@@ -205,7 +205,7 @@ function appendScheduleDetails(container, task) {
   if (task.resetMode === 'days' && task.resetTime) {
     const time = document.createElement('small');
     time.className = 'completed-task-schedule';
-    time.textContent = `Time: ${formatTimeOfDay(task.resetTime)}`;
+    time.textContent = `@${formatTimeOfDay(task.resetTime)}`;
     container.appendChild(time);
   }
 }

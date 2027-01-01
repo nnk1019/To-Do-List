@@ -320,7 +320,7 @@ function addTaskToDOM(list, categoryId, task) {
   li.innerHTML = `
     <input type="checkbox" class="form-check-input me-2 task-checkbox" ${task.completed ? 'checked' : ''} />
     <span class="task-text ${task.completed ? 'text-decoration-line-through' : ''} flex-grow-1">${task.text}</span>
-    <span class="badge bg-secondary ms-2">${scheduleLabel}${scheduleTime ? `<br>${scheduleTime}` : ''}</span>
+    <span class="badge bg-secondary ms-2">${scheduleLabel}${scheduleTime ? `<br>@${scheduleTime}` : ''}</span>
     <button class="btn btn-danger btn-sm delete-btn ms-3">x</button>
   `;
 
