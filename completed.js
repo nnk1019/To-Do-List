@@ -90,13 +90,14 @@ collapsibleDiv.className = 'collapsible-section';
       timestamp.className = 'completed-task-time';
       const dateObj = new Date(task.completedAt);
       timestamp.textContent = dateObj.toLocaleString(undefined, {
+        weekday: 'long',
         year: 'numeric',
         month: 'short',
         day: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
-        hour12: getTimeFormat()
-});
+        hour12: true
+      });
 
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'btn btn-sm btn-danger ms-3';
@@ -185,7 +186,7 @@ function appendScheduleDetails(container, task) {
   } else if (task.resetMode === 'interval') {
     schedule.textContent = `Interval: ${formatInterval(task.resetValue)}`;
   } else if (task.resetMode === 'time') {
-    schedule.textContent = `Time of Day: ${task.resetValue || 'Not set'}`;
+    schedule.textContent = `Time of Day: ${formatTimeOfDay(task.resetValue)}`;
   } else if (task.resetMode === 'daily') {
     schedule.textContent = 'Daily';
   } else {
@@ -209,6 +210,19 @@ function formatInterval(ms) {
   return `${ms} ms`;
 }
 
+function formatTimeOfDay(value) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value || '');
+  if (!match) return 'Not set';
+
+  const time = new Date();
+  time.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  return time.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
 
 render();
 
@@ -227,20 +241,4 @@ if (localStorage.getItem('theme') === 'night') {
   document.body.classList.add('night-mode');
 }
 updateThemeBtnText();
-
-// Time format toggle
-const timeFormatBtn = document.getElementById('toggleTimeFormatBtn');
-function getTimeFormat() {
-  return localStorage.getItem('timeFormat') === '24' ? false : true; // hour12: true for 12h, false for 24h
-}
-function updateTimeFormatBtnText() {
-  timeFormatBtn.textContent = getTimeFormat() ? '24h' : '12h';
-}
-timeFormatBtn.addEventListener('click', () => {
-  const current = localStorage.getItem('timeFormat');
-  localStorage.setItem('timeFormat', current === '24' ? '12' : '24');
-  updateTimeFormatBtnText();
-  render();
-});
-updateTimeFormatBtnText();
 

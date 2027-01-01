@@ -321,11 +321,24 @@ function formatResetDays(days) {
   return `Every ${days.map(day => dayNames[day]).join(', ')}`;
 }
 
+function formatTimeOfDay(value) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value || '');
+  if (!match) return '';
+
+  const time = new Date();
+  time.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  return time.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
 function formatTaskSchedule(task) {
   if (task.oneTime || task.resetMode === 'one-time') return 'One-time';
   if (task.resetMode === 'daily') return 'Daily';
   if (task.resetMode === 'interval') return formatResetTime(task.resetValue);
-  if (task.resetMode === 'time' && task.resetValue) return `@${task.resetValue}`;
+  if (task.resetMode === 'time' && task.resetValue) return `@${formatTimeOfDay(task.resetValue)}`;
   if (task.resetMode === 'days' && task.resetDays?.length) return formatResetDays(task.resetDays);
   return '';
 }
