@@ -2,6 +2,7 @@
 const categoriesContainer = document.getElementById('categoriesContainer');
 const newCategoryInput = document.getElementById('newCategoryInput');
 const createCategoryBtn = document.getElementById('createCategoryBtn');
+let categorySortable = null;
 
 // Load categories from localStorage on page load and render them
 let categories = JSON.parse(localStorage.getItem('categories')) || [];
@@ -49,6 +50,16 @@ function renderCategories() {
     categorySection.innerHTML = `
       <div class="d-flex align-items-center mb-2">
         <div class="d-flex align-items-center">
+          <button class="category-drag-handle" type="button" aria-label="Drag category to reorder" title="Drag category to reorder">
+            <svg viewBox="0 0 12 18" aria-hidden="true">
+              <circle cx="3" cy="3" r="1.5"></circle>
+              <circle cx="9" cy="3" r="1.5"></circle>
+              <circle cx="3" cy="9" r="1.5"></circle>
+              <circle cx="9" cy="9" r="1.5"></circle>
+              <circle cx="3" cy="15" r="1.5"></circle>
+              <circle cx="9" cy="15" r="1.5"></circle>
+            </svg>
+          </button>
           <h3 class="mb-0">${category.name}</h3>
           <button class="btn btn-outline-secondary btn-sm ms-2 collapse-category-btn">-</button>
         </div>
@@ -155,6 +166,23 @@ function renderCategories() {
         <ul class="list-group task-list"></ul>
       </div>
     `;
+
+    const dragHandle = categorySection.querySelector('.category-drag-handle');
+    dragHandle.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      const sibling = event.key === 'ArrowUp'
+        ? categorySection.previousElementSibling
+        : categorySection.nextElementSibling;
+      if (!sibling) return;
+
+      event.preventDefault();
+      categoriesContainer.insertBefore(
+        event.key === 'ArrowUp' ? categorySection : sibling,
+        event.key === 'ArrowUp' ? sibling : categorySection
+      );
+      saveCategoryOrder();
+      dragHandle.focus();
+    });
 
     // Add collapse/expand functionality for the category
     const collapseBtn = categorySection.querySelector('.collapse-category-btn');
@@ -410,6 +438,22 @@ function renderCategories() {
       }
     });
   });
+
+  if (!categorySortable && typeof Sortable !== 'undefined') {
+    categorySortable = Sortable.create(categoriesContainer, {
+      animation: 150,
+      handle: '.category-drag-handle',
+      draggable: '.category-card',
+      onEnd: saveCategoryOrder
+    });
+  }
+}
+
+function saveCategoryOrder() {
+  categories = Array.from(categoriesContainer.children, categorySection =>
+    categories.find(category => category.id === categorySection.id)
+  );
+  saveCategories();
 }
 
 // Add a single task to the DOM for a category
